@@ -158,7 +158,7 @@ class TestCreateTaskRedesign:
             assert result == "task-252"
             script = mock_run.call_args[0][0]
             assert "planned date of newTask" in script
-            assert "March 15, 2026" in script
+            assert client._iso_to_applescript_date("2026-03-15") in script
 
     # ========================================================================
     # Tag Assignment (#267)
