@@ -1509,11 +1509,11 @@ class OmniFocusConnector:
         # Build date commands (set after creation, like create_task)
         date_commands = []
         if due_date:
-            date_commands.append(f'set due date of newProject to date "{self._iso_to_applescript_date(due_date)}"')
+            date_commands.append(f'set due date of newProject to {self._iso_to_applescript_date(due_date)}')
         if defer_date:
-            date_commands.append(f'set defer date of newProject to date "{self._iso_to_applescript_date(defer_date)}"')
+            date_commands.append(f'set defer date of newProject to {self._iso_to_applescript_date(defer_date)}')
         if planned_date:
-            date_commands.append(f'set planned date of newProject to date "{self._iso_to_applescript_date(planned_date)}"')
+            date_commands.append(f'set planned date of newProject to {self._iso_to_applescript_date(planned_date)}')
         date_commands_str = "\n                    ".join(date_commands) if date_commands else ""
 
         # Build script with optional folder placement
@@ -1793,14 +1793,14 @@ class OmniFocusConnector:
             else:
                 # Parse ISO date
                 as_date = self._iso_to_applescript_date(last_reviewed)
-                reviewed_command = f'set last review date of theProject to date "{as_date}"'
+                reviewed_command = f'set last review date of theProject to {as_date}'
             updated_fields.append("last_reviewed")
 
         # Build next review date command
         next_review_command = ""
         if next_review_date is not None:
             as_date = self._iso_to_applescript_date(next_review_date)
-            next_review_command = f'set next review date of theProject to date "{as_date}"'
+            next_review_command = f'set next review date of theProject to {as_date}'
             updated_fields.append("next_review_date")
 
         # Build date commands (due, defer, planned)
@@ -1815,7 +1815,7 @@ class OmniFocusConnector:
                     date_commands_list.append(f"set {field_name} of theProject to missing value")
                 else:
                     as_date = self._iso_to_applescript_date(field_val)
-                    date_commands_list.append(f'set {field_name} of theProject to date "{as_date}"')
+                    date_commands_list.append(f'set {field_name} of theProject to {as_date}')
                 updated_fields.append(field_key)
         date_commands_str = "\n                    ".join(date_commands_list) if date_commands_list else ""
 
@@ -2180,14 +2180,14 @@ class OmniFocusConnector:
             else:
                 as_date = self._iso_to_applescript_date(last_reviewed)
                 bulk_commands.append(
-                    f'set last review date of ({or_chain_target}) to date "{as_date}"'
+                    f'set last review date of ({or_chain_target}) to {as_date}'
                 )
             has_bulk = True
 
         if next_review_date is not None:
             as_date = self._iso_to_applescript_date(next_review_date)
             bulk_commands.append(
-                f'set next review date of ({or_chain_target}) to date "{as_date}"'
+                f'set next review date of ({or_chain_target}) to {as_date}'
             )
             has_bulk = True
 
@@ -2200,7 +2200,7 @@ class OmniFocusConnector:
                 else:
                     as_date = self._iso_to_applescript_date(field_val)
                     bulk_commands.append(
-                        f'set {field_name} of ({or_chain_target}) to date "{as_date}"'
+                        f'set {field_name} of ({or_chain_target}) to {as_date}'
                     )
                 has_bulk = True
 
@@ -2430,11 +2430,11 @@ class OmniFocusConnector:
         # Build date commands
         date_commands = []
         if due_date:
-            date_commands.append(f'set due date of newTask to date "{self._iso_to_applescript_date(due_date)}"')
+            date_commands.append(f'set due date of newTask to {self._iso_to_applescript_date(due_date)}')
         if defer_date:
-            date_commands.append(f'set defer date of newTask to date "{self._iso_to_applescript_date(defer_date)}"')
+            date_commands.append(f'set defer date of newTask to {self._iso_to_applescript_date(defer_date)}')
         if planned_date:
-            date_commands.append(f'set planned date of newTask to date "{self._iso_to_applescript_date(planned_date)}"')
+            date_commands.append(f'set planned date of newTask to {self._iso_to_applescript_date(planned_date)}')
 
         # Build tag assignment commands
         tag_commands = []
@@ -2536,13 +2536,19 @@ class OmniFocusConnector:
             raise Exception(f"Error creating task: {e.stderr}")
 
     def _iso_to_applescript_date(self, iso_date: str) -> str:
-        """Convert ISO 8601 date to AppleScript date format.
+        """Convert ISO 8601 date to a locale-independent AppleScript date expression.
+
+        Emits an Apple Events ``isot`` raw data coercion
+        (``(«data isot...» as date)``) instead of a locale-dependent
+        ``date "..."`` string literal, which fails with AppleScript error
+        -30720 on non-English macOS locales (e.g., German, Korean, Japanese).
 
         Args:
             iso_date: Date in ISO 8601 format (e.g., "2025-10-15" or "2025-10-15T17:00:00")
 
         Returns:
-            str: Date in AppleScript format (e.g., "October 15, 2025 5:00:00 PM")
+            str: AppleScript date expression
+                (e.g., "(«data isot323032352D31302D31355431373A30303A3030» as date)")
         """
         from datetime import datetime
 
@@ -2555,8 +2561,10 @@ class OmniFocusConnector:
         except ValueError as e:
             raise ValueError(f"Invalid date format '{iso_date}'. Expected ISO 8601 format like '2025-10-15' or '2025-10-15T17:00:00'") from e
 
-        # Format for AppleScript: "October 15, 2025 5:00:00 PM"
-        return dt.strftime("%B %d, %Y %I:%M:%S %p")
+        # Encode as locale-independent Apple Events ISO 8601 (isot) date expression
+        iso_normalized = dt.strftime("%Y-%m-%dT%H:%M:%S")
+        hex_bytes = iso_normalized.encode("ascii").hex().upper()
+        return f"(«data isot{hex_bytes}» as date)"
 
     @staticmethod
     def _rrule_to_summary(rrule: str) -> str:
@@ -2830,22 +2838,22 @@ class OmniFocusConnector:
                 whose_conditions.append("effective due date < (current date)")
             if planned_after:
                 as_date = self._iso_to_applescript_date(planned_after)
-                whose_conditions.append(f'effective planned date ≥ date "{as_date}"')
+                whose_conditions.append(f'effective planned date ≥ {as_date}')
             if planned_before:
                 as_date = self._iso_to_applescript_date(planned_before)
-                whose_conditions.append(f'effective planned date < date "{as_date}"')
+                whose_conditions.append(f'effective planned date < {as_date}')
             if due_after:
                 as_date = self._iso_to_applescript_date(due_after)
-                whose_conditions.append(f'effective due date ≥ date "{as_date}"')
+                whose_conditions.append(f'effective due date ≥ {as_date}')
             if due_before:
                 as_date = self._iso_to_applescript_date(due_before)
-                whose_conditions.append(f'effective due date < date "{as_date}"')
+                whose_conditions.append(f'effective due date < {as_date}')
             if defer_after:
                 as_date = self._iso_to_applescript_date(defer_after)
-                whose_conditions.append(f'effective defer date ≥ date "{as_date}"')
+                whose_conditions.append(f'effective defer date ≥ {as_date}')
             if defer_before:
                 as_date = self._iso_to_applescript_date(defer_before)
-                whose_conditions.append(f'effective defer date < date "{as_date}"')
+                whose_conditions.append(f'effective defer date < {as_date}')
             if query:
                 query_escaped = self._escape_applescript_string(query)
                 whose_conditions.append(f'(name contains "{query_escaped}" or note contains "{query_escaped}")')
@@ -3701,7 +3709,7 @@ class OmniFocusConnector:
                 separate_commands.append("set due date of theTask to missing value")
             else:
                 as_date = self._iso_to_applescript_date(due_date)
-                separate_commands.append(f'set due date of theTask to date "{as_date}"')
+                separate_commands.append(f'set due date of theTask to {as_date}')
             updated_fields.append("due_date")
 
         if defer_date is not None:
@@ -3709,7 +3717,7 @@ class OmniFocusConnector:
                 separate_commands.append("set defer date of theTask to missing value")
             else:
                 as_date = self._iso_to_applescript_date(defer_date)
-                separate_commands.append(f'set defer date of theTask to date "{as_date}"')
+                separate_commands.append(f'set defer date of theTask to {as_date}')
             updated_fields.append("defer_date")
 
         if planned_date is not None:
@@ -3717,7 +3725,7 @@ class OmniFocusConnector:
                 separate_commands.append("set planned date of theTask to missing value")
             else:
                 as_date = self._iso_to_applescript_date(planned_date)
-                separate_commands.append(f'set planned date of theTask to date "{as_date}"')
+                separate_commands.append(f'set planned date of theTask to {as_date}')
             updated_fields.append("planned_date")
 
         # Estimated minutes
@@ -4109,7 +4117,7 @@ class OmniFocusConnector:
                 else:
                     as_date = self._iso_to_applescript_date(field_val)
                     bulk_commands.append(
-                        f'set {field_name} of ({or_chain_target}) to date "{as_date}"'
+                        f'set {field_name} of ({or_chain_target}) to {as_date}'
                     )
 
         if completed is True:

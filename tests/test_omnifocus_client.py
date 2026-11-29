@@ -1149,7 +1149,7 @@ class TestUpdateTask:
             assert result["success"] is True
             assert result["task_id"] == "task-001"
             call_args = mock_run.call_args[0][0]
-            assert "December 25, 2025" in call_args
+            assert client._iso_to_applescript_date("2025-12-25") in call_args
 
     def test_update_task_defer_date(self, client):
         """Test updating task defer date (LEGACY TEST - updated for new API return format)."""
@@ -1160,7 +1160,7 @@ class TestUpdateTask:
             assert result["success"] is True
             assert result["task_id"] == "task-001"
             call_args = mock_run.call_args[0][0]
-            assert "December 20, 2025" in call_args
+            assert client._iso_to_applescript_date("2025-12-20") in call_args
 
     def test_update_task_flagged(self, client):
         """Test updating task flagged status (LEGACY TEST - updated for new API return format)."""
@@ -1226,7 +1226,7 @@ class TestUpdateTask:
             call_args = mock_run.call_args[0][0]
             assert "New Name" in call_args
             assert "New note" in call_args
-            assert "December 25, 2025 05:00:00 PM" in call_args
+            assert client._iso_to_applescript_date("2025-12-25T17:00:00") in call_args
             assert "flagged" in call_args
 
     def test_update_task_no_fields(self, client):
@@ -1278,7 +1278,7 @@ class TestUpdateTask:
             assert result["success"] is True
             call_args = mock_run.call_args[0][0]
             assert "planned date" in call_args
-            assert "March 15, 2026" in call_args
+            assert client._iso_to_applescript_date("2026-03-15") in call_args
 
     def test_update_task_clear_planned_date(self, client):
         """#252: update_task clears planned_date with empty string."""
@@ -1801,7 +1801,7 @@ class TestBatchUpdateTasks:
             client.update_tasks(["t1", "t2"], due_date="2026-12-25")
             script = mock_run.call_args[0][0]
             assert "due date" in script
-            assert "December 25, 2026" in script
+            assert client._iso_to_applescript_date("2026-12-25") in script
             assert "repeat with" not in script
 
     def test_bulk_clear_due_date_uses_or_chain(self, client):
@@ -1829,7 +1829,7 @@ class TestBatchUpdateTasks:
             client.update_tasks(["t1", "t2"], planned_date="2026-03-15")
             script = mock_run.call_args[0][0]
             assert "planned date" in script
-            assert "March 15, 2026" in script
+            assert client._iso_to_applescript_date("2026-03-15") in script
             assert "repeat with" not in script
 
     def test_bulk_mark_complete_uses_or_chain(self, client):
